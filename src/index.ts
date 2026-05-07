@@ -3,6 +3,7 @@ import dotenv from "dotenv";
 import express from "express";
 import { createServer } from "http";
 import { Server } from "socket.io";
+import { prisma } from "./lib/prisma";
 
 dotenv.config();
 
@@ -37,6 +38,21 @@ io.on("connection", (socket) => {
   });
 });
 
-httpServer.listen(port, () => {
-  console.log(`T.W.O Cord backend listening on port ${port}`);
+async function startServer() {
+  if (process.env.DATABASE_URL) {
+    await prisma.$connect();
+    console.log("Database connection established");
+  } else {
+    console.warn("DATABASE_URL is not set; skipping database connection test");
+  }
+
+  httpServer.listen(port, () => {
+    console.log(`T.W.O Cord backend listening on port ${port}`);
+  });
+}
+
+startServer().catch(async (error) => {
+  console.error("Failed to start server", error);
+  await prisma.$disconnect().catch(() => undefined);
+  process.exit(1);
 });
